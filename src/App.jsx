@@ -442,6 +442,21 @@ export default function App() {
   const [flyingItems, setFlyingItems] = useState([]);
   const [cartBumping, setCartBumping] = useState(false);
 
+  // Lock background scrolling on mobile & desktop when cart is open
+  useEffect(() => {
+    if (isCartOpen) {
+      document.body.style.overflow = 'hidden';
+      document.body.style.touchAction = 'none';
+    } else {
+      document.body.style.overflow = '';
+      document.body.style.touchAction = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+      document.body.style.touchAction = '';
+    };
+  }, [isCartOpen]);
+
   const toggleMilkSetting = async (type) => {
     const newSettings = { ...milkSettings, [type]: !milkSettings[type] };
     setMilkSettings(newSettings); // optimistic UI
@@ -853,24 +868,35 @@ export default function App() {
             )}
 
             {isCartOpen && (
-              <div className="sticky-cart glass-panel">
-                <div className="order-summary">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <h3 style={{ margin: 0 }}>ההזמנה שלי ({totalCartItems} פריטים)</h3>
-                    <button onClick={() => setIsCartOpen(false)} className="btn-close-cart">
-                      🔽 צמצם
-                    </button>
-                  </div>
-
-                  {cart.length === 0 ? (
-                    <div className="cart-empty-state">
-                      <span style={{ fontSize: '2.5rem' }}>☕</span>
-                      <p>ההזמנה ריקה כרגע</p>
-                      <span style={{ fontSize: '0.9rem', color: '#636e72' }}>בחרו פריטים מהתפריט למעלה כדי להוסיף אותם להזמנה ✨</span>
+              <>
+                <div className="cart-backdrop" onClick={() => setIsCartOpen(false)} />
+                <div className="sticky-cart glass-panel" dir="rtl">
+                  <div className="order-summary">
+                    <div className="sticky-cart-header">
+                      <h3 className="sticky-cart-title">
+                        <span>🧾</span>
+                        <span>ההזמנה שלי ({totalCartItems} פריטים)</span>
+                      </h3>
+                      <button 
+                        type="button" 
+                        onClick={() => setIsCartOpen(false)} 
+                        className="btn-close-cart"
+                        title="סגור חלון וחזור לתפריט"
+                      >
+                        🔽 צמצם
+                      </button>
                     </div>
-                  ) : (
-                    <>
-                      <ul className="cart-list">
+
+                    <div className="cart-scroll-body">
+                      {cart.length === 0 ? (
+                        <div className="cart-empty-state">
+                          <span style={{ fontSize: '2.5rem' }}>☕</span>
+                          <p>ההזמנה ריקה כרגע</p>
+                          <span style={{ fontSize: '0.9rem', color: '#636e72' }}>בחרו פריטים מהתפריט למעלה כדי להוסיף אותם להזמנה ✨</span>
+                        </div>
+                      ) : (
+                        <>
+                          <ul className="cart-list">
                         {cart.map((item) => (
                           <li key={item.cartId} className="cart-item-card">
                             <div className="cart-item-header-group">
@@ -960,8 +986,10 @@ export default function App() {
                       </form>
                     </>
                   )}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             {/* כפתור צף להשארת ביקורת בצד שמאל למטה */}
