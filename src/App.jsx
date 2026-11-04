@@ -496,6 +496,19 @@ export default function App() {
     setCart(cart.map(item => item.cartId === cartId ? { ...item, selectedMilk: newMilk } : item));
   };
 
+  const duplicateCartItem = (cartId) => {
+    const itemIndex = cart.findIndex(item => item.cartId === cartId);
+    if (itemIndex === -1) return;
+    const itemToClone = cart[itemIndex];
+    const newItem = {
+      ...itemToClone,
+      cartId: Math.random().toString(36).substr(2, 9)
+    };
+    const newCart = [...cart];
+    newCart.splice(itemIndex + 1, 0, newItem);
+    setCart(newCart);
+  };
+
   const removeFromCart = (cartId) => {
     setCart(cart.filter(item => item.cartId !== cartId));
   };
@@ -753,7 +766,18 @@ export default function App() {
                   <ul className="cart-list">
                     {cart.map((item) => (
                       <li key={item.cartId} className="cart-item-card">
-                        <div className="cart-item-name">{getIcon(item.product.icon)} {item.product.name}</div>
+                        <div className="cart-item-header-group">
+                          <button 
+                            type="button" 
+                            className="btn-duplicate" 
+                            onClick={() => duplicateCartItem(item.cartId)}
+                            title="הוסף עוד אחד מפריט זה (+1)"
+                            aria-label="הוסף עוד פריט כזה"
+                          >
+                            +
+                          </button>
+                          <div className="cart-item-name">{getIcon(item.product.icon)} {item.product.name}</div>
+                        </div>
                         <div className="cart-item-options">
                           {item.product.options && (
                             <select 

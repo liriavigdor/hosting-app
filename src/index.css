@@ -733,6 +733,40 @@ body {
   box-shadow: 0 2px 4px rgba(0,0,0,0.02);
   gap: 10px;
 }
+.cart-item-header-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: max-content;
+}
+.btn-duplicate {
+  background: #e8f5e9;
+  border: 1px solid #a5d6a7;
+  color: #2e7d32;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  transition: all 0.2s ease;
+  user-select: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.btn-duplicate:hover {
+  background: #c8e6c9;
+  border-color: #81c784;
+  transform: scale(1.08);
+}
+.btn-duplicate:active {
+  transform: scale(0.92);
+}
 .cart-item-name {
   font-size: 1rem;
   font-weight: 700;
