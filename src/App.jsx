@@ -481,13 +481,26 @@ export default function App() {
       else defaultOption = '';
     }
 
-    const newItem = {
-      cartId: Math.random().toString(36).substr(2, 9),
-      product: product,
-      selectedOption: defaultOption,
-      selectedMilk: defaultMilk
-    };
-    setCart(prev => [...prev, newItem]);
+    const existingIndex = cart.findIndex(
+      item => (item.product.id === product.id || item.product.name === product.name) && 
+              item.selectedOption === defaultOption && 
+              item.selectedMilk === defaultMilk
+    );
+
+    if (existingIndex !== -1) {
+      setCart(prev => prev.map((item, idx) => 
+        idx === existingIndex ? { ...item, quantity: (item.quantity || 1) + 1 } : item
+      ));
+    } else {
+      const newItem = {
+        cartId: Math.random().toString(36).substr(2, 9),
+        product: product,
+        selectedOption: defaultOption,
+        selectedMilk: defaultMilk,
+        quantity: 1
+      };
+      setCart(prev => [...prev, newItem]);
+    }
 
     // Flying emoji animation
     if (e && e.currentTarget) {
@@ -537,22 +550,28 @@ export default function App() {
     setCart(cart.map(item => item.cartId === cartId ? { ...item, selectedMilk: newMilk } : item));
   };
 
-  const duplicateCartItem = (cartId) => {
-    const itemIndex = cart.findIndex(item => item.cartId === cartId);
-    if (itemIndex === -1) return;
-    const itemToClone = cart[itemIndex];
-    const newItem = {
-      ...itemToClone,
-      cartId: Math.random().toString(36).substr(2, 9)
-    };
-    const newCart = [...cart];
-    newCart.splice(itemIndex + 1, 0, newItem);
-    setCart(newCart);
+  const increaseCartItemQuantity = (cartId) => {
+    setCart(prev => prev.map(item => 
+      item.cartId === cartId ? { ...item, quantity: (item.quantity || 1) + 1 } : item
+    ));
+  };
+
+  const decreaseCartItemQuantity = (cartId) => {
+    setCart(prev => prev.map(item => {
+      if (item.cartId === cartId) {
+        return { ...item, quantity: (item.quantity || 1) - 1 };
+      }
+      return item;
+    }).filter(item => item.quantity > 0));
   };
 
   const removeFromCart = (cartId) => {
     setCart(cart.filter(item => item.cartId !== cartId));
   };
+
+  const totalCartItems = useMemo(() => {
+    return cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  }, [cart]);
 
   const submitOrder = async (e) => {
     e.preventDefault();
@@ -568,7 +587,9 @@ export default function App() {
       }
       return;
     }
-    const structuredItems = cart.map(item => {
+    const structuredItems = [];
+    cart.forEach(item => {
+      const qty = item.quantity || 1;
       let desc = item.product.name;
       const details = [];
       if (item.selectedOption) details.push(item.selectedOption);
@@ -577,16 +598,18 @@ export default function App() {
       const fullText = details.length > 0 ? `${desc} (${details.join(', ')})` : desc;
       const isFood = isFoodItem(item.product);
 
-      return {
-        id: Math.random().toString(36).substr(2, 9),
-        name: item.product.name,
-        icon: getIcon(item.product.icon),
-        option: item.selectedOption || null,
-        milk: item.selectedMilk || null,
-        isFood: isFood,
-        text: fullText,
-        completed: false
-      };
+      for (let i = 0; i < qty; i++) {
+        structuredItems.push({
+          id: Math.random().toString(36).substr(2, 9),
+          name: item.product.name,
+          icon: getIcon(item.product.icon),
+          option: item.selectedOption || null,
+          milk: item.selectedMilk || null,
+          isFood: isFood,
+          text: fullText,
+          completed: false
+        });
+      }
     });
 
     const hasDrinks = structuredItems.some(i => !i.isFood);
@@ -808,15 +831,15 @@ export default function App() {
                 <button 
                   ref={cartBtnRef}
                   type="button" 
-                  className={`floating-cart-btn ${cart.length > 0 ? 'has-items' : 'is-empty'} ${cartBumping ? 'cart-bump' : ''}`} 
+                  className={`floating-cart-btn ${totalCartItems > 0 ? 'has-items' : 'is-empty'} ${cartBumping ? 'cart-bump' : ''}`} 
                   onClick={() => setIsCartOpen(true)}
-                  title={cart.length > 0 ? `ההזמנה שלי (${cart.length} פריטים) - לחצו לצפייה ושליחה` : 'ההזמנה שלי (לחצו לצפייה)'}
+                  title={totalCartItems > 0 ? `ההזמנה שלי (${totalCartItems} פריטים) - לחצו לצפייה ושליחה` : 'ההזמנה שלי (לחצו לצפייה)'}
                 >
                   <span className="floating-cart-icon">🧾</span>
-                  <span className={`cart-badge ${cart.length === 0 ? 'cart-badge-empty' : ''}`}>{cart.length}</span>
-                  {cart.length > 0 && <span className="cart-pulse-ring" />}
+                  <span className={`cart-badge ${totalCartItems === 0 ? 'cart-badge-empty' : ''}`}>{totalCartItems}</span>
+                  {totalCartItems > 0 && <span className="cart-pulse-ring" />}
                 </button>
-                {cart.length > 0 && (
+                {totalCartItems > 0 && (
                   <div 
                     className="floating-cart-hint-pill" 
                     onClick={() => setIsCartOpen(true)}
@@ -833,7 +856,7 @@ export default function App() {
               <div className="sticky-cart glass-panel">
                 <div className="order-summary">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <h3 style={{ margin: 0 }}>ההזמנה שלי ({cart.length} פריטים)</h3>
+                    <h3 style={{ margin: 0 }}>ההזמנה שלי ({totalCartItems} פריטים)</h3>
                     <button onClick={() => setIsCartOpen(false)} className="btn-close-cart">
                       🔽 צמצם
                     </button>
@@ -853,13 +876,16 @@ export default function App() {
                             <div className="cart-item-header-group">
                               <button 
                                 type="button" 
-                                className="btn-duplicate" 
-                                onClick={() => duplicateCartItem(item.cartId)}
-                                title="הוסף עוד אחד מפריט זה (+1)"
-                                aria-label="הוסף עוד פריט כזה"
+                                className="btn-quantity-add" 
+                                onClick={() => increaseCartItemQuantity(item.cartId)}
+                                title="הוסף 1 לכמות (+1)"
+                                aria-label="הוסף עוד פריט"
                               >
                                 +
                               </button>
+                              <span className="cart-item-qty-badge" title={`כמות: ${item.quantity || 1}`}>
+                                {item.quantity || 1}
+                              </span>
                               <div className="cart-item-name">{getIcon(item.product.icon)} {item.product.name}</div>
                             </div>
                             <div className="cart-item-options">
@@ -895,7 +921,14 @@ export default function App() {
                                 </select>
                               )}
                             </div>
-                            <button className="btn-remove" onClick={() => removeFromCart(item.cartId)}>🗑️</button>
+                            <button 
+                              className="btn-remove" 
+                              onClick={() => decreaseCartItemQuantity(item.cartId)}
+                              title={(item.quantity || 1) > 1 ? "הורד 1 מהכמות" : "הסר מההזמנה"}
+                              aria-label="הורד כמות"
+                            >
+                              🗑️
+                            </button>
                           </li>
                         ))}
                       </ul>
