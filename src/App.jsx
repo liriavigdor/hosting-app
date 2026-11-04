@@ -437,7 +437,10 @@ export default function App() {
   const [shakeInput, setShakeInput] = useState(false);
   const [milkSettings, setMilkSettings] = useState({ regular: true, soy: true });
   const [slushSettings, setSlushSettings] = useState({ passion: true, raspberry: true, apricot: true, watermelon: true });
-  const [isCartOpen, setIsCartOpen] = useState(true);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const cartBtnRef = useRef(null);
+  const [flyingItems, setFlyingItems] = useState([]);
+  const [cartBumping, setCartBumping] = useState(false);
 
   const toggleMilkSetting = async (type) => {
     const newSettings = { ...milkSettings, [type]: !milkSettings[type] };
@@ -451,7 +454,7 @@ export default function App() {
     await setDoc(doc(db, 'settings', 'slush'), newSettings);
   };
 
-  const addToCart = (product) => {
+  const addToCart = (product, e) => {
     const name = product.name || '';
     const isDrinkWithMilk = name.includes('אספרסו') || 
                             name.includes('אמריקנו') || 
@@ -484,8 +487,46 @@ export default function App() {
       selectedOption: defaultOption,
       selectedMilk: defaultMilk
     };
-    setCart([...cart, newItem]);
-    setIsCartOpen(true);
+    setCart(prev => [...prev, newItem]);
+
+    // Flying emoji animation
+    if (e && e.currentTarget) {
+      const cardRect = e.currentTarget.getBoundingClientRect();
+      const startX = cardRect.left + cardRect.width / 2;
+      const startY = cardRect.top + cardRect.height / 2;
+
+      let targetX = window.innerWidth - 52;
+      let targetY = window.innerHeight - 52;
+
+      if (cartBtnRef.current) {
+        const btnRect = cartBtnRef.current.getBoundingClientRect();
+        targetX = btnRect.left + btnRect.width / 2;
+        targetY = btnRect.top + btnRect.height / 2;
+      }
+
+      const animId = Math.random().toString(36).substr(2, 9);
+      const flyingObj = {
+        id: animId,
+        icon: getIcon(product.icon),
+        startX,
+        startY,
+        targetX,
+        targetY
+      };
+
+      setFlyingItems(prev => [...prev, flyingObj]);
+
+      // Cart bump animation when emoji arrives
+      setTimeout(() => {
+        setCartBumping(true);
+        setTimeout(() => setCartBumping(false), 350);
+      }, 550);
+
+      // Cleanup flying emoji
+      setTimeout(() => {
+        setFlyingItems(prev => prev.filter(item => item.id !== animId));
+      }, 750);
+    }
   };
 
   const updateCartItemOption = (cartId, newOption) => {
@@ -566,6 +607,7 @@ export default function App() {
     try {
       await addDoc(collection(db, 'orders'), newOrder);
       setCart([]);
+      setIsCartOpen(false);
       setCustomerName('');
       alert('ההזמנה נשלחה בהצלחה לשיראל!');
     } catch (err) {
@@ -737,24 +779,57 @@ export default function App() {
                 .filter(p => !p.hidden)
                 .filter(p => selectedCategory === 'הכל' || getMainCategory(p) === selectedCategory)
                 .map(product => (
-                <div key={product.id} className="product-card" onClick={() => addToCart(product)}>
+                <div key={product.id} className="product-card" onClick={(e) => addToCart(product, e)}>
                   <span className="product-icon">{getIcon(product.icon)}</span>
                   <h3>{product.name}</h3>
                 </div>
               ))}
             </div>
 
-            {cart.length > 0 && !isCartOpen && (
-              <button 
-                className="floating-cart-btn" 
-                onClick={() => setIsCartOpen(true)}
+            {/* Flying emojis layer */}
+            {flyingItems.map(item => (
+              <div 
+                key={item.id} 
+                className="flying-emoji"
+                style={{
+                  '--start-x': `${item.startX}px`,
+                  '--start-y': `${item.startY}px`,
+                  '--target-x': `${item.targetX}px`,
+                  '--target-y': `${item.targetY}px`,
+                }}
               >
-                🧾
-                <span className="cart-badge">{cart.length}</span>
-              </button>
+                {item.icon}
+              </div>
+            ))}
+
+            {/* Always visible floating cart at bottom-right when cart is closed */}
+            {!isCartOpen && (
+              <div className="floating-cart-wrapper">
+                <button 
+                  ref={cartBtnRef}
+                  type="button" 
+                  className={`floating-cart-btn ${cart.length > 0 ? 'has-items' : 'is-empty'} ${cartBumping ? 'cart-bump' : ''}`} 
+                  onClick={() => setIsCartOpen(true)}
+                  title={cart.length > 0 ? `ההזמנה שלי (${cart.length} פריטים) - לחצו לצפייה ושליחה` : 'ההזמנה שלי (לחצו לצפייה)'}
+                >
+                  <span className="floating-cart-icon">🧾</span>
+                  <span className={`cart-badge ${cart.length === 0 ? 'cart-badge-empty' : ''}`}>{cart.length}</span>
+                  {cart.length > 0 && <span className="cart-pulse-ring" />}
+                </button>
+                {cart.length > 0 && (
+                  <div 
+                    className="floating-cart-hint-pill" 
+                    onClick={() => setIsCartOpen(true)}
+                    title="לחצו לסיום ושליחת ההזמנה לשיראל"
+                  >
+                    <span>לסיום ושליחה</span>
+                    <span className="hint-arrow">👈</span>
+                  </div>
+                )}
+              </div>
             )}
 
-            {cart.length > 0 && isCartOpen && (
+            {isCartOpen && (
               <div className="sticky-cart glass-panel">
                 <div className="order-summary">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -763,86 +838,96 @@ export default function App() {
                       🔽 צמצם
                     </button>
                   </div>
-                  <ul className="cart-list">
-                    {cart.map((item) => (
-                      <li key={item.cartId} className="cart-item-card">
-                        <div className="cart-item-header-group">
-                          <button 
-                            type="button" 
-                            className="btn-duplicate" 
-                            onClick={() => duplicateCartItem(item.cartId)}
-                            title="הוסף עוד אחד מפריט זה (+1)"
-                            aria-label="הוסף עוד פריט כזה"
-                          >
-                            +
-                          </button>
-                          <div className="cart-item-name">{getIcon(item.product.icon)} {item.product.name}</div>
-                        </div>
-                        <div className="cart-item-options">
-                          {item.product.options && (
-                            <select 
-                              className="cart-select"
-                              value={item.selectedOption} 
-                              onChange={(e) => updateCartItemOption(item.cartId, e.target.value)}
-                            >
-                              {item.product.name === 'ברד' ? (
-                                <>
-                                  {slushSettings && slushSettings.passion && <option value="פסיפלורה">פסיפלורה</option>}
-                                  {slushSettings && slushSettings.raspberry && <option value="פטל">פטל</option>}
-                                  {slushSettings && slushSettings.apricot && <option value="משמש">משמש</option>}
-                                  {slushSettings && slushSettings.watermelon && <option value="אבטיח">אבטיח</option>}
-                                </>
-                              ) : (
-                                item.product.options.map(opt => (
-                                  <option key={opt} value={opt}>{opt}</option>
-                                ))
-                              )}
-                            </select>
-                          )}
-                          {item.selectedMilk !== null && (
-                            <select 
-                              className="cart-select"
-                              value={item.selectedMilk} 
-                              onChange={(e) => updateCartItemMilk(item.cartId, e.target.value)}
-                            >
-                              {milkSettings.regular && <option value="חלב רגיל">חלב רגיל</option>}
-                              {milkSettings.soy && <option value="חלב סויה">🥛 חלב סויה</option>}
-                              <option value="ללא חלב">ללא חלב</option>
-                            </select>
-                          )}
-                        </div>
-                        <button className="btn-remove" onClick={() => removeFromCart(item.cartId)}>🗑️</button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              
-                <form onSubmit={submitOrder} className="order-form-vertical">
 
-                  <div className={`form-group ${shakeInput ? 'shake-animation' : ''}`} style={{ marginTop: '10px' }}>
-                    <label style={{ fontWeight: 'bold' }}>שם פרטי (חובה):</label>
-                    <input 
-                      type="text" 
-                      placeholder="הקלד/י את השם שלך" 
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      style={{ 
-                        fontSize: '1.2rem', 
-                        padding: '10px', 
-                        borderRadius: '8px',
-                        border: shakeInput ? '2px solid red' : '1px solid #ccc'
-                      }}
-                    />
-                  </div>
-                  
-                  <button 
-                    type="button" 
-                    onClick={submitOrder} 
-                    className={`btn-primary btn-submit ${!customerName.trim() ? 'btn-gray' : ''}`}
-                  >
-                    שלח הזמנה לשיראל!
-                  </button>
-                </form>
+                  {cart.length === 0 ? (
+                    <div className="cart-empty-state">
+                      <span style={{ fontSize: '2.5rem' }}>☕</span>
+                      <p>ההזמנה ריקה כרגע</p>
+                      <span style={{ fontSize: '0.9rem', color: '#636e72' }}>בחרו פריטים מהתפריט למעלה כדי להוסיף אותם להזמנה ✨</span>
+                    </div>
+                  ) : (
+                    <>
+                      <ul className="cart-list">
+                        {cart.map((item) => (
+                          <li key={item.cartId} className="cart-item-card">
+                            <div className="cart-item-header-group">
+                              <button 
+                                type="button" 
+                                className="btn-duplicate" 
+                                onClick={() => duplicateCartItem(item.cartId)}
+                                title="הוסף עוד אחד מפריט זה (+1)"
+                                aria-label="הוסף עוד פריט כזה"
+                              >
+                                +
+                              </button>
+                              <div className="cart-item-name">{getIcon(item.product.icon)} {item.product.name}</div>
+                            </div>
+                            <div className="cart-item-options">
+                              {item.product.options && (
+                                <select 
+                                  className="cart-select"
+                                  value={item.selectedOption} 
+                                  onChange={(e) => updateCartItemOption(item.cartId, e.target.value)}
+                                >
+                                  {item.product.name === 'ברד' ? (
+                                    <>
+                                      {slushSettings && slushSettings.passion && <option value="פסיפלורה">פסיפלורה</option>}
+                                      {slushSettings && slushSettings.raspberry && <option value="פטל">פטל</option>}
+                                      {slushSettings && slushSettings.apricot && <option value="משמש">משמש</option>}
+                                      {slushSettings && slushSettings.watermelon && <option value="אבטיח">אבטיח</option>}
+                                    </>
+                                  ) : (
+                                    item.product.options.map(opt => (
+                                      <option key={opt} value={opt}>{opt}</option>
+                                    ))
+                                  )}
+                                </select>
+                              )}
+                              {item.selectedMilk !== null && (
+                                <select 
+                                  className="cart-select"
+                                  value={item.selectedMilk} 
+                                  onChange={(e) => updateCartItemMilk(item.cartId, e.target.value)}
+                                >
+                                  {milkSettings.regular && <option value="חלב רגיל">חלב רגיל</option>}
+                                  {milkSettings.soy && <option value="חלב סויה">🥛 חלב סויה</option>}
+                                  <option value="ללא חלב">ללא חלב</option>
+                                </select>
+                              )}
+                            </div>
+                            <button className="btn-remove" onClick={() => removeFromCart(item.cartId)}>🗑️</button>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <form onSubmit={submitOrder} className="order-form-vertical">
+                        <div className={`form-group ${shakeInput ? 'shake-animation' : ''}`} style={{ marginTop: '10px' }}>
+                          <label style={{ fontWeight: 'bold' }}>שם פרטי (חובה):</label>
+                          <input 
+                            type="text" 
+                            placeholder="הקלד/י את השם שלך" 
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            style={{ 
+                              fontSize: '1.2rem', 
+                              padding: '10px', 
+                              borderRadius: '8px',
+                              border: shakeInput ? '2px solid red' : '1px solid #ccc'
+                            }}
+                          />
+                        </div>
+                        
+                        <button 
+                          type="button" 
+                          onClick={submitOrder} 
+                          className={`btn-primary btn-submit ${!customerName.trim() ? 'btn-gray' : ''}`}
+                        >
+                          שלח הזמנה לשיראל!
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
