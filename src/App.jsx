@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import ReshefLogo from './ReshefLogo';
 import './index.css';
 
 // --- MOCK DATA ---
@@ -216,8 +217,8 @@ const RATING_EMOJIS = [
 
 
 export default function App() {
-  // Use URL parameter to determine view. E.g. /?role=shirel
-  const isShirel = window.location.search.includes('shirel');
+  // Use URL parameter to determine view. E.g. /?role=shirel or /?role=reshef
+  const isShirel = window.location.search.includes('shirel') || window.location.search.includes('reshef');
   const [view, setView] = useState(isShirel ? 'barista' : 'customer'); 
   
   // App State
@@ -290,7 +291,7 @@ export default function App() {
             if ('Notification' in window && window.Notification && Notification.permission === 'granted') {
               new Notification('הזמנה חדשה התקבלה! ☕', {
                 body: `הזמנה חדשה מאת ${newCustomerName}`,
-                icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135694.png'
+                icon: '/favicon.svg'
               });
             }
           } catch (err) {
@@ -647,7 +648,7 @@ export default function App() {
       setCart([]);
       setIsCartOpen(false);
       setCustomerName('');
-      alert('ההזמנה נשלחה בהצלחה לשיראל!');
+      alert('ההזמנה נשלחה בהצלחה לבריסטה רשף!');
     } catch (err) {
       console.error(err);
       alert('שגיאה בשליחת ההזמנה.');
@@ -802,7 +803,16 @@ export default function App() {
         {view === 'customer' && (
           <div className="customer-view">
             <div className="customer-header glass-panel">
-              <h1 className="title">מה תרצו לשתות? ☕</h1>
+              <div className="brand-header">
+                <ReshefLogo size={54} />
+                <div className="brand-title-group">
+                  <h1 className="title brand-title">
+                    <span className="brand-word-barista">בריסטה</span>{' '}
+                    <span className="brand-word-reshef">רשף</span>
+                  </h1>
+                  <span className="brand-subtitle">מה תרצו לשתות? ☕</span>
+                </div>
+              </div>
               
               <div className="category-pills">
                 <button className={`pill ${selectedCategory === 'הכל' ? 'active' : ''}`} onClick={() => setSelectedCategory('הכל')}>הכל</button>
@@ -858,7 +868,7 @@ export default function App() {
                   <div 
                     className="floating-cart-hint-pill" 
                     onClick={() => setIsCartOpen(true)}
-                    title="לחצו לסיום ושליחת ההזמנה לשיראל"
+                    title="לחצו לסיום ושליחת ההזמנה לבריסטה רשף"
                   >
                     <span>לסיום ושליחה</span>
                     <span className="hint-arrow">👈</span>
@@ -981,7 +991,7 @@ export default function App() {
                           onClick={submitOrder} 
                           className={`btn-primary btn-submit ${!customerName.trim() ? 'btn-gray' : ''}`}
                         >
-                          שלח הזמנה לשיראל!
+                          שלח הזמנה לבריסטה רשף!
                         </button>
                       </form>
                     </>
@@ -1010,7 +1020,13 @@ export default function App() {
 
         {view === 'barista' && isShirel && (
           <div className="barista-view glass-panel">
-            <h1 className="title">העמדה של שיראל ✨</h1>
+            <div className="brand-header brand-header-barista">
+              <ReshefLogo size={58} />
+              <h1 className="title brand-title">
+                <span className="brand-word-barista">בריסטה</span>{' '}
+                <span className="brand-word-reshef">רשף</span>
+              </h1>
+            </div>
             
             <div className="barista-tabs">
               <button 

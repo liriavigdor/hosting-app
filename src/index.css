@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Rubik:wght@600;700;800;900&display=swap');
 
 :root {
   --primary-color: #ff6b6b;
@@ -54,6 +54,93 @@ body {
 }
 
 .title { text-align: center; font-size: 2rem; margin-bottom: 10px; color: var(--text-main); text-shadow: 1px 1px 2px rgba(255,255,255,0.8); }
+
+/* Barista Reshef Brand Header & Miniature Howitzer Logo */
+.brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.brand-header-barista {
+  margin-bottom: 12px;
+}
+
+.brand-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.brand-title {
+  margin-bottom: 0 !important;
+  font-family: 'Rubik', 'Outfit', sans-serif;
+  font-weight: 900;
+  font-size: 2.15rem;
+  letter-spacing: -0.4px;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 4px rgba(74, 37, 17, 0.16));
+}
+
+.brand-word-barista {
+  font-family: 'Rubik', 'Outfit', sans-serif;
+  background: linear-gradient(135deg, #3e200d 0%, #7c3f16 55%, #b86220 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-word-reshef {
+  font-family: 'Rubik', 'Outfit', sans-serif;
+  background: linear-gradient(135deg, #d63031 0%, #e84118 45%, #f39c12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-subtitle {
+  font-family: 'Rubik', 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #6b3a1e;
+  margin-top: 2px;
+}
+
+.reshef-logo-svg {
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(45, 25, 10, 0.22));
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reshef-logo-svg:hover {
+  transform: scale(1.07) rotate(-2deg);
+}
+
+.reshef-steam {
+  animation: reshefSteam 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.reshef-steam-2 {
+  animation-delay: 0.7s;
+}
+
+.reshef-spark {
+  animation: reshefSpark 2.4s ease-in-out infinite;
+}
+
+@keyframes reshefSteam {
+  0%, 100% { opacity: 0.9; transform: translateY(0px); }
+  50% { opacity: 0.45; transform: translateY(-2px); }
+}
+
+@keyframes reshefSpark {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.3; }
+}
 
 /* Customer Mobile UI */
 .customer-view {
