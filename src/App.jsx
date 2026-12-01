@@ -870,8 +870,8 @@ export default function App() {
                     onClick={() => setIsCartOpen(true)}
                     title="לחצו לסיום ושליחת ההזמנה לבריסטה רשף"
                   >
+                    <span className="hint-arrow">👉</span>
                     <span>לסיום ושליחה</span>
-                    <span className="hint-arrow">👈</span>
                   </div>
                 )}
               </div>
